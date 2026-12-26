@@ -1,0 +1,45 @@
+# XcodeGen 配置：brew install xcodegen && xcodegen generate，生成 CuoTiJi.xcodeproj
+name: CuoTiJi
+options:
+  bundleIdPrefix: com.local
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    DEVELOPMENT_TEAM: ""          # 在 Xcode 的 Signing & Capabilities 里选你的个人 Team
+targets:
+  CuoTiJi:
+    type: application
+    platform: iOS
+    sources: [CuoTiJi]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.cuotiji
+        PRODUCT_NAME: CuoTiJi
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: 电子错题集
+        INFOPLIST_KEY_NSCameraUsageDescription: 拍摄错题照片，用于识别题目和分析错因
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        CODE_SIGN_STYLE: Automatic
+  CuoTiJiTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [CuoTiJiTests]
+    dependencies:
+      - target: CuoTiJi
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  CuoTiJi:
+    build:
+      targets:
+        CuoTiJi: all
+        CuoTiJiTests: [test]
+    test:
+      targets: [CuoTiJiTests]
