@@ -1,0 +1,69 @@
+# 在 GitHub 的 macOS 云服务器上编译，产出未签名的 .ipa，用 Sideloadly + 免费 Apple ID 签名安装。
+name: Build IPA
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Run unit tests (simulator)
+        run: |
+          set -o pipefail
+          SIM_ID=$(xcrun simctl list devices available -j \
+            | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for r,l in d.items() if "iOS" in r for x in l if "iPhone" in x["name"]))')
+          echo "Simulator: $SIM_ID"
+          xcodebuild test \
+            -project CuoTiJi.xcodeproj \
+            -scheme CuoTiJi \
+            -destination "id=$SIM_ID" \
+            CODE_SIGNING_ALLOWED=NO | tail -80
+
+      - name: Build for device (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project CuoTiJi.xcodeproj \
+            -scheme CuoTiJi \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" | tail -80
+
+      - name: Package IPA
+        run: |
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          test -n "$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry CuoTiJi.ipa Payload
+          ls -lh CuoTiJi.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: CuoTiJi-ipa
+          path: CuoTiJi.ipa
+          retention-days: 30
